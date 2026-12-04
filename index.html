@@ -257,7 +257,7 @@ button,input{font:inherit;color:inherit}
     <div id="opSpin" class="spin" hidden></div>
     <p id="opAsk" class="ask2" hidden>어떻게 가실 거예요?</p>
     <div id="opChoose" class="choose" hidden>
-      <button type="button" class="btn bus" id="opBus"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 11h16M8 21v-3M16 21v-3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="8" cy="14.5" r="1.2" fill="currentColor"/><circle cx="16" cy="14.5" r="1.2" fill="currentColor"/></svg><span>버스·<wbr>지하철<small>타는 곳·내리는 곳 보기</small></span></button>
+      <a class="btn bus" id="opBus" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 11h16M8 21v-3M16 21v-3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="8" cy="14.5" r="1.2" fill="currentColor"/><circle cx="16" cy="14.5" r="1.2" fill="currentColor"/></svg><span>버스·<wbr>지하철<small id="opBusSub">타는 곳·내리는 곳 보기</small></span></a>
       <a class="btn car" id="opCar" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11l2-5h10l2 5M3 11h18v6H3zM6 17v2M18 17v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="7" cy="14" r="1.2" fill="currentColor"/><circle cx="17" cy="14" r="1.2" fill="currentColor"/></svg><span>자동차<small>네이버지도로 바로</small></span></a>
     </div>
     <a class="btn nvb" id="opGo" href="#" hidden>네이버지도 열기</a>
@@ -333,7 +333,9 @@ function card(p, saveIdx) {
   const sub = (p.addr || '') + distTxt(p.dist);
   return '<article class="place"><div class="pname">' + esc(p.name) + '</div>' +
     (sub ? '<div class="paddr">' + esc(sub) + '</div>' : '') +
-    '<div class="go2"><button type="button" class="btn gobus bus" data-k="' + k + '">' + BUS + '<span>버스·<wbr>지하철</span></button>' +
+    '<div class="go2">' + (okey()
+      ? '<button type="button" class="btn gobus bus" data-k="' + k + '">' + BUS + '<span>버스·<wbr>지하철</span></button>'
+      : '<a class="btn go bus" href="' + esc(routeUrl(p, 'public')) + '" data-k="' + k + '" data-mode="public">' + BUS + '<span>버스·<wbr>지하철</span></a>') +
     '<a class="btn go car" href="' + esc(routeUrl(p, 'car')) + '" data-k="' + k + '" data-mode="car">' + CAR + '<span>자동차</span></a></div>' +
     (saveIdx != null ? '<button type="button" class="btn quiet save" data-i="' + saveIdx + '">자주 가는 곳에 넣기</button>' : '') +
     '</article>';
@@ -342,7 +344,7 @@ function renderFavs() {
   $('#favs').innerHTML = st.favs.length ? st.favs.map(f => card(f)).join('') : '<article class="place empty"><p>아직 없어요. ‘가족 설정’에서 넣어 주세요.</p></article>';
   $('#favhint').textContent = st.favs.some(f => f.ex)
     ? '서울역과 서울대학교병원은 예시예요. 가족 설정에서 바꾸세요.'
-    : '버스는 타는 곳·내리는 곳을 글로 보여 드리고, 자동차는 네이버지도로 바로 가요';
+    : okey() ? '버스는 타는 곳·내리는 곳을 글로 보여 드리고, 자동차는 네이버지도로 바로 가요' : '버튼을 누르면 네이버지도에 길이 바로 나와요';
 }
 
 /* 장소 → 좌표: 카카오(키가 있을 때) → 오픈스트리트맵 */
@@ -434,7 +436,11 @@ function sheet(o) {
   $('#opAddr').hidden = !o.addr;
   $('#opSpin').hidden = !o.busy;
   $('#opAsk').hidden = !o.place; $('#opChoose').hidden = !o.place;
-  if (o.place) { cur = o.place; $('#opCar').href = routeUrl(o.place, 'car'); }
+  if (o.place) {
+    cur = o.place; $('#opCar').href = routeUrl(o.place, 'car');
+    $('#opBus').href = okey() ? '#' : routeUrl(o.place, 'public');
+    $('#opBusSub').textContent = okey() ? '타는 곳·내리는 곳 보기' : '네이버지도로 바로';
+  }
   $('#opGo').hidden = !o.url;
   if (o.url) { $('#opGo').href = o.url; $('#opGo').textContent = o.goText || '네이버지도 열기'; }
   $('#opWeb').href = o.web || '#'; $('#opWeb').hidden = !o.web;
@@ -625,12 +631,17 @@ $('#opList').addEventListener('click', showList);
 $('#opClose').addEventListener('click', () => { clearTimeout(helpT); $('#opening').hidden = true; });
 $('#opGo').addEventListener('click', watchHelp);
 $('#opCar').addEventListener('click', () => { if (cur) { $('#opWeb').href = webRoute(cur); $('#opWeb').hidden = false; } $('#opAsk').hidden = true; $('#opChoose').hidden = true; $('#opT').textContent = '‘' + (cur ? cur.name : '') + '’까지 자동차 길을 ' + where + '에서 열어요'; watchHelp(); });
-$('#opBus').addEventListener('click', () => { if (!cur) return; $('#opening').hidden = true; openGuide(cur); });
+$('#opBus').addEventListener('click', e => {
+  if (!cur) return;
+  if (okey()) { e.preventDefault(); $('#opening').hidden = true; openGuide(cur); return; }
+  $('#opWeb').href = webRoute(cur); $('#opWeb').hidden = false; $('#opAsk').hidden = true; $('#opChoose').hidden = true;
+  $('#opT').textContent = '‘' + cur.name + '’까지 버스·지하철 길을 ' + where + '에서 열어요'; watchHelp();
+});
 document.addEventListener('click', e => {
   const b = e.target.closest('.gobus');
   if (b) { const p = reg[+b.dataset.k]; if (p) openGuide(p); return; }
   const a = e.target.closest('a.go');
-  if (a) { const p = reg[+a.dataset.k]; if (p) opening('‘' + p.name + '’까지 자동차 길을 ' + where + '에서 열어요', webRoute(p)); return; }
+  if (a) { const p = reg[+a.dataset.k]; if (p) opening('‘' + p.name + '’까지 ' + (a.dataset.mode === 'public' ? '버스·지하철' : '자동차') + ' 길을 ' + where + '에서 열어요', webRoute(p)); return; }
   const g = e.target.closest('a.gs');
   if (g) opening(where + '에서 ‘' + lastQ + '’ 찾는 화면을 열어요', webSearch(lastQ));
 });
@@ -738,7 +749,7 @@ function showO(t, cls) {
   $('#ostat').className = cls || (okey() ? 'ok' : '');
 }
 $('#osave').addEventListener('click', async () => {
-  st.okey = $('#okey').value.trim(); save();
+  st.okey = $('#okey').value.trim(); save(); renderFavs();
   if (!okey()) { showO(); return; }
   showO('키가 맞는지 확인하는 중이에요…', '');
   let j = null;
