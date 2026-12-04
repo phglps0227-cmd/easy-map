@@ -157,11 +157,9 @@ button,input{font:inherit;color:inherit}
     <button type="button" id="aadd" class="btn bus" style="width:100%">이 좌표로 저장</button>
   </details>
 
-  <h2>2. 길찾기 버튼을 누르면</h2>
-  <label class="tog"><input type="radio" name="mode" value="public" id="mPublic">버스·지하철 길 먼저</label>
-  <label class="tog"><input type="radio" name="mode" value="car" id="mCar">자동차 길 먼저</label>
-  <p class="hint">네이버지도 안에서도 위쪽 칸을 눌러 바꿀 수 있어요.</p>
-  <button type="button" id="locBtn" class="btn quiet" style="width:100%">위치 허용하기 (가까운 곳부터 찾기)</button>
+  <h2>2. 지금 있는 곳 (위치)</h2>
+  <p class="hint">버스 타는 곳을 알려 드리려면 휴대폰 위치가 필요해요. 한 번만 허용해 주세요.</p>
+  <button type="button" id="locBtn" class="btn quiet" style="width:100%">위치 허용하기</button>
   <p id="locStat" class="hint" style="margin-top:8px"></p>
 
   <h2>3. 장소 찾기 정확도 (카카오 지도 키)</h2>
@@ -179,7 +177,13 @@ button,input{font:inherit;color:inherit}
     </ol>
   </details>
 
-  <h2>4. 앱 받기 · 보내기</h2>
+  <h2>4. 버스 안내 (오디세이 키)</h2>
+  <p class="hint">버스·지하철을 어디서 타고 내리는지 글로 보여 줘요. 무료는 하루 30번까지이고, 넘으면 그날은 네이버지도로 안내해요.</p>
+  <p id="ostat" style="font-weight:700"></p>
+  <label class="field">오디세이(ODsay) API 키<input id="okey" autocomplete="off" spellcheck="false" placeholder="lab.odsay.com 에서 받은 키"></label>
+  <button type="button" id="osave" class="btn bus" style="width:100%">키 저장</button>
+
+  <h2>5. 앱 받기 · 보내기</h2>
   <div class="stack">
     <button type="button" id="dlBtn" class="btn bus" hidden>앱 파일 내려받기</button>
     <a id="dlLink" class="btn bus" href="./" download="index.html" hidden>앱 파일 내려받기</a>
@@ -195,10 +199,39 @@ button,input{font:inherit;color:inherit}
     </ul>
   </details>
 
-  <h2>5. 보기와 소리</h2>
+  <h2>6. 보기와 소리</h2>
   <label class="tog"><input type="checkbox" id="tbig">글씨 더 크게</label>
   <label class="tog"><input type="checkbox" id="tvoice">소리로 안내하기</label>
   <div style="height:48px"></div>
+</section>
+
+<style>
+.gtop{display:flex;align-items:center;gap:12px;padding-top:16px}
+#gTitle{margin:14px 0 2px;font-size:1.5rem;line-height:1.2;word-break:keep-all}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;scroll-snap-type:x mandatory}
+.tab{flex:none;scroll-snap-align:start;min-height:56px;padding:8px 14px;border-radius:14px;border:3px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:.85rem;line-height:1.3;cursor:pointer;text-align:left}
+.tab[aria-pressed=true]{border-color:#1d4ed8;background:var(--tint)}
+.sum{font-size:1.25rem;font-weight:900;margin:12px 0 2px;line-height:1.3;word-break:keep-all}
+.sum2{color:var(--soft);font-size:.85rem;margin:0}
+.legs{list-style:none;margin:16px 0;padding:0}
+.leg{position:relative;padding:4px 0 22px 56px;min-height:60px}
+.leg::before{content:"";position:absolute;left:21px;top:46px;bottom:2px;width:4px;border-radius:2px;background:var(--line)}
+.leg:last-child::before{display:none}
+.leg .ic{position:absolute;left:0;top:0;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;background:#6b7280}
+.leg .ic svg{width:26px;height:26px}
+.leg h3{margin:6px 0 6px;font-size:1.2rem;font-weight:900;line-height:1.3;word-break:keep-all}
+.leg p{margin:3px 0;font-size:1rem;line-height:1.45;word-break:keep-all}
+.leg p b{font-weight:900}
+.leg .t{color:var(--soft);font-size:.9rem}
+.chip{display:inline-block;padding:3px 12px;border-radius:999px;color:#fff;font-weight:900;margin:0 6px 6px 0;font-size:1.05rem}
+.gbtns{display:grid;gap:10px;margin:8px 0 40px}
+.note{padding:16px;border-radius:18px;background:var(--tint);margin:16px 0;font-weight:700;line-height:1.5;word-break:keep-all}
+</style>
+<section id="guide" class="wrap" hidden>
+  <div class="gtop"><button type="button" id="gBack" class="btn ghost sm">← 뒤로</button></div>
+  <h2 id="gTitle"></h2>
+  <p id="gAddr" class="hint"></p>
+  <div id="gBody" aria-live="polite"></div>
 </section>
 
 <style>
@@ -209,6 +242,12 @@ button,input{font:inherit;color:inherit}
 #opHelp{display:grid;gap:10px}
 #opHelp p{margin:0;font-weight:700}
 .spin{width:44px;height:44px;border-radius:50%;border:5px solid var(--line);border-top-color:#1d4ed8;animation:sp 0.9s linear infinite;margin:4px auto}
+.ask2{margin:2px 0 0;font-weight:900;font-size:1.05rem}
+.choose{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.choose .btn{flex-direction:column;gap:6px;min-height:118px;font-size:1.2rem;padding:12px 8px}
+.choose .btn svg{width:1.8em;height:1.8em}
+.choose small{display:block;font-size:.72rem;font-weight:700;opacity:.92;margin-top:4px}
+#opMore{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
 @keyframes sp{to{transform:rotate(360deg)}}
 </style>
 <div id="opening" class="sheet" hidden>
@@ -216,14 +255,18 @@ button,input{font:inherit;color:inherit}
     <p class="big1" id="opT">찾는 중이에요</p>
     <p id="opAddr"></p>
     <div id="opSpin" class="spin" hidden></div>
-    <a class="btn nvb" id="opGo" href="#">네이버지도 열기</a>
+    <p id="opAsk" class="ask2" hidden>어떻게 가실 거예요?</p>
+    <div id="opChoose" class="choose" hidden>
+      <button type="button" class="btn bus" id="opBus"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 11h16M8 21v-3M16 21v-3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="8" cy="14.5" r="1.2" fill="currentColor"/><circle cx="16" cy="14.5" r="1.2" fill="currentColor"/></svg><span>버스·<wbr>지하철<small>타는 곳·내리는 곳 보기</small></span></button>
+      <a class="btn car" id="opCar" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11l2-5h10l2 5M3 11h18v6H3zM6 17v2M18 17v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="7" cy="14" r="1.2" fill="currentColor"/><circle cx="17" cy="14" r="1.2" fill="currentColor"/></svg><span>자동차<small>네이버지도로 바로</small></span></a>
+    </div>
+    <a class="btn nvb" id="opGo" href="#" hidden>네이버지도 열기</a>
     <div id="opHelp" hidden>
       <p>네이버지도가 안 열리나요?</p>
       <a class="btn ghost" id="opStore" href="#">네이버지도 앱 설치하기</a>
       <a class="btn ghost" id="opWeb" href="#">인터넷으로 길 보기</a>
     </div>
-    <div class="row2" id="opMore"><a class="btn ghost" id="opAlt" href="#">자동차 길로</a><button type="button" class="btn ghost" id="opList">다른 곳 고르기</button></div>
-    <button type="button" class="btn ghost" id="opClose">닫기</button>
+    <div class="row2" id="opMore"><button type="button" class="btn ghost" id="opList">다른 곳 고르기</button><button type="button" class="btn ghost" id="opClose">닫기</button></div>
   </div>
 </div>
 
@@ -231,6 +274,8 @@ button,input{font:inherit;color:inherit}
 {
 /* 카카오 JavaScript 키를 여기 넣어 두면 모든 휴대폰에서 설정 없이 쓰여요 */
 const KAKAO_KEY = 'c7bc1d3fd5d3a4cc18095e427388a8a7';
+/* 오디세이(ODsay) 키: 버스·지하철 타는 곳/내리는 곳 안내에 써요 */
+const ODSAY_KEY = '';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -244,6 +289,7 @@ let st = {favs:EXAMPLES, key:'', big:false, voice:true, mode:'public'};
 try { const s = JSON.parse(localStorage.getItem(SKEY)); if (s && Array.isArray(s.favs)) st = Object.assign(st, s); } catch (e) {}
 const save = () => { try { localStorage.setItem(SKEY, JSON.stringify(st)); } catch (e) {} };
 const key = () => String(st.key || KAKAO_KEY || '').trim();
+const okey = () => String(st.okey || ODSAY_KEY || '').trim();
 const ML = {public: '버스·⁠지하철', car: '자동차'};
 const inClaude = !!(window.claude && typeof window.claude.use === 'function');
 
@@ -287,7 +333,7 @@ function card(p, saveIdx) {
   const sub = (p.addr || '') + distTxt(p.dist);
   return '<article class="place"><div class="pname">' + esc(p.name) + '</div>' +
     (sub ? '<div class="paddr">' + esc(sub) + '</div>' : '') +
-    '<div class="go2"><a class="btn go bus" href="' + esc(routeUrl(p, 'public')) + '" data-k="' + k + '" data-mode="public">' + BUS + '<span>버스·<wbr>지하철</span></a>' +
+    '<div class="go2"><button type="button" class="btn gobus bus" data-k="' + k + '">' + BUS + '<span>버스·<wbr>지하철</span></button>' +
     '<a class="btn go car" href="' + esc(routeUrl(p, 'car')) + '" data-k="' + k + '" data-mode="car">' + CAR + '<span>자동차</span></a></div>' +
     (saveIdx != null ? '<button type="button" class="btn quiet save" data-i="' + saveIdx + '">자주 가는 곳에 넣기</button>' : '') +
     '</article>';
@@ -296,7 +342,7 @@ function renderFavs() {
   $('#favs').innerHTML = st.favs.length ? st.favs.map(f => card(f)).join('') : '<article class="place empty"><p>아직 없어요. ‘가족 설정’에서 넣어 주세요.</p></article>';
   $('#favhint').textContent = st.favs.some(f => f.ex)
     ? '서울역과 서울대학교병원은 예시예요. 가족 설정에서 바꾸세요.'
-    : '버튼을 누르면 네이버지도에 길이 바로 나와요';
+    : '버스는 타는 곳·내리는 곳을 글로 보여 드리고, 자동차는 네이버지도로 바로 가요';
 }
 
 /* 장소 → 좌표: 카카오(키가 있을 때) → 오픈스트리트맵 */
@@ -350,18 +396,19 @@ async function osmSearch(q, loc) {
   } catch (e) { return []; }
 }
 
-let here = null;
-function locate() {
+let here = null, hereAt = 0;
+/* fresh: 버스 안내처럼 지금 위치가 정확해야 할 때 (1분 넘은 위치는 다시 잡아요) */
+function locate(fresh) {
   return new Promise(res => {
-    if (here) return res(here);
-    if (!navigator.geolocation) return res(null);
+    if (here && (!fresh || Date.now() - hereAt < 60000)) return res(here);
+    if (!navigator.geolocation) return res(here);
     let d = false;
-    const t = setTimeout(() => { d = true; res(null); }, 8000);
+    const t = setTimeout(() => { d = true; res(here); }, fresh ? 13000 : 8000);
     try {
       navigator.geolocation.getCurrentPosition(
-        p => { if (d) return; clearTimeout(t); here = {lat: p.coords.latitude, lng: p.coords.longitude}; res(here); },
-        () => { if (!d) { clearTimeout(t); res(null); } },
-        {enableHighAccuracy: false, timeout: 7000, maximumAge: 300000});
+        p => { if (d) return; clearTimeout(t); here = {lat: p.coords.latitude, lng: p.coords.longitude}; hereAt = Date.now(); res(here); },
+        () => { if (!d) { clearTimeout(t); res(fresh ? null : here); } },
+        {enableHighAccuracy: !!fresh, timeout: fresh ? 12000 : 7000, maximumAge: fresh ? 60000 : 300000});
     } catch (e) { clearTimeout(t); res(null); }
   });
 }
@@ -378,39 +425,32 @@ const favMatch = q => { const qq = nospace(q); return qq ? st.favs.filter(f => {
 /* 아래에서 올라오는 안내창 */
 let navT = 0, helpT = 0, left = false, lastQ = '', last = [];
 const where = mobile ? '네이버지도' : '인터넷 지도';
+/* 아래에서 올라오는 창: 길 고르기(버스·지하철 / 자동차), 네이버지도 여는 중 안내 */
+let cur = null;
 function sheet(o) {
-  clearTimeout(navT); clearTimeout(helpT);
+  clearTimeout(helpT);
   $('#opT').textContent = o.title;
   $('#opAddr').textContent = o.addr || '';
   $('#opAddr').hidden = !o.addr;
   $('#opSpin').hidden = !o.busy;
+  $('#opAsk').hidden = !o.place; $('#opChoose').hidden = !o.place;
+  if (o.place) { cur = o.place; $('#opCar').href = routeUrl(o.place, 'car'); }
   $('#opGo').hidden = !o.url;
   if (o.url) { $('#opGo').href = o.url; $('#opGo').textContent = o.goText || '네이버지도 열기'; }
   $('#opWeb').href = o.web || '#'; $('#opWeb').hidden = !o.web;
   $('#opStore').href = storeUrl(); $('#opStore').hidden = !mobile;
   $('#opHelp').hidden = true;
-  $('#opAlt').hidden = !o.alt;
-  if (o.alt) { $('#opAlt').href = o.alt.url; $('#opAlt').textContent = ML[o.alt.mode] + '로'; }
   $('#opList').hidden = !o.more;
-  $('#opMore').hidden = !o.alt && !o.more;
   $('#opening').hidden = false; left = false;
 }
 function watchHelp() { clearTimeout(helpT); helpT = setTimeout(() => { if (!document.hidden && !left) $('#opHelp').hidden = false; }, 2600); }
-function autoOpen(url) {
-  if (!mobile) return;
-  navT = setTimeout(() => { try { location.href = url; } catch (e) {} watchHelp(); }, 650);
+function choose(p, more) {
+  sheet({title: '‘' + p.name + '’', addr: (p.addr || '') + distTxt(p.dist), place: p, web: webRoute(p), more});
+  speak('‘' + p.name + '’을 찾았어요. 버스는 파란 버튼, 자동차는 주황 버튼을 누르세요.');
 }
-function openRoute(p, mode, auto, more) {
-  const other = mode === 'car' ? 'public' : 'car';
-  const url = routeUrl(p, mode);
-  sheet({title: '‘' + p.name + '’까지 ' + ML[mode] + ' 길을 ' + where + '에서 열어요', addr: (p.addr || '') + distTxt(p.dist),
-    url, web: webRoute(p), alt: {mode: other, url: routeUrl(p, other)}, more});
-  if (auto) autoOpen(url); else watchHelp();
-}
-function openSearch(q, auto) {
-  const url = searchUrl(q);
-  sheet({title: '‘' + q + '’을 ' + where + '에서 찾아요', addr: '나온 장소를 누르고 ‘도착’을 누르세요', url, goText: '네이버지도에서 찾기', web: webSearch(q)});
-  if (auto) autoOpen(url); else watchHelp();
+function opening(title, web) { sheet({title, web}); watchHelp(); }
+function openSearch(q) {
+  sheet({title: '‘' + q + '’을 못 찾았어요', addr: '네이버지도에서 장소를 누르고 ‘도착’을 누르세요', url: searchUrl(q), goText: '네이버지도에서 찾기', web: webSearch(q)});
 }
 
 async function find(raw) {
@@ -418,16 +458,157 @@ async function find(raw) {
   if (!q) { say('가고 싶은 곳을 적거나 말씀해 주세요', true); $('#q').focus(); return; }
   $('#q').value = q; say(''); lastQ = q;
   const fm = favMatch(q);
-  if (fm.length) { last = fm.slice(); openRoute(fm[0], st.mode, true, false); return; }
+  if (fm.length) { last = fm.slice(); choose(fm[0], fm.length > 1); return; }
   sheet({title: '‘' + q + '’ 찾는 중이에요', busy: true});
   let list = [];
   if (await ready()) list = await kSearch(q, here);
   if (!list.length) list = await osmSearch(q, here);
   if ($('#opening').hidden) return;
   last = list;
-  if (list.length) openRoute(list[0], st.mode, true, true);
-  else openSearch(q, true);
+  if (list.length) choose(list[0], list.length > 1);
+  else { openSearch(q); speak('못 찾았어요. 네이버지도에서 찾기를 누르세요.'); }
 }
+
+/* 버스·지하철 안내 (오디세이) */
+const WALK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="2" fill="currentColor"/><path d="M10 22l2-7 3 3v6M12 15l-1-6 4 1 3 3M11 9l-4 3v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const TRAIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 10h14M8 21l2-4M16 21l-2-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="13.5" r="1" fill="currentColor"/><circle cx="15" cy="13.5" r="1" fill="currentColor"/></svg>';
+const PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c-4 0-7 3-7 7 0 5 7 13 7 13s7-8 7-13c0-4-3-7-7-7z" fill="currentColor"/><circle cx="12" cy="9" r="2.6" fill="#027a3a"/></svg>';
+const BUSTYPE = {1: ['일반', '#1d4ed8'], 2: ['좌석', '#1d4ed8'], 3: ['마을', '#3f9a1f'], 4: ['직행좌석', '#d6001c'], 5: ['공항', '#0088c8'], 6: ['간선급행', '#3d5bab'], 10: ['외곽', '#6b7280'], 11: ['간선', '#3d5bab'], 12: ['지선', '#3f9a1f'], 13: ['순환', '#f2b70a'], 14: ['광역', '#d6001c'], 15: ['급행', '#d6001c'], 26: ['급행간선', '#d6001c']};
+const SUBCOLOR = {1: '#0052A4', 2: '#00A84D', 3: '#EF7C1C', 4: '#00A5DE', 5: '#996CAC', 6: '#CD7C2F', 7: '#747F00', 8: '#E6186C', 9: '#BDB092', 101: '#0090D2', 104: '#77C4A3', 108: '#0C8E72', 109: '#D4003B', 112: '#0065B3', 116: '#F5A200'};
+const lightBg = hex => { const n = parseInt(hex.slice(1), 16); return 0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255) > 165; };
+const chip = (txt, col) => '<span class="chip" style="background:' + col + (lightBg(col) ? ';color:#111' : '') + '">' + esc(txt) + '</span>';
+const fmtDist = m => m >= 1000 ? (m / 1000).toFixed(1) + 'km' : Math.max(10, Math.round(m / 10) * 10) + 'm';
+const won = n => Number(n || 0).toLocaleString('ko-KR') + '원';
+const stn = n => /역$/.test(String(n)) ? String(n) : n + '역';
+const stopOf = s => +s.trafficType === 1 ? '‘' + stn(s.startName) + '’' : '‘' + s.startName + '’ 정류장';
+
+function legsOf(path) {
+  const subs = Array.isArray(path && path.subPath) ? path.subPath : [];
+  const out = []; let rides = 0;
+  subs.forEach((s, i) => {
+    const t = +s.trafficType;
+    const next = subs.slice(i + 1).find(x => +x.trafficType !== 3);
+    const prev = subs.slice(0, i).reverse().find(x => +x.trafficType !== 3);
+    const min = +s.sectionTime || 0, cnt = +s.stationCount || 0;
+    if (t === 3) {
+      const d = +s.distance || 0;
+      if (!min && !d) return;
+      const title = next && !prev ? stopOf(next) + '까지 걸어가세요' : next ? '갈아타러 ' + stopOf(next) + '까지 걸어가세요' : '내려서 도착지까지 걸어가세요';
+      out.push({kind: 'walk', title, lines: ['<span class="t">약 ' + min + '분 · ' + fmtDist(d) + '</span>'], say: title + '. 약 ' + min + '분.'});
+      return;
+    }
+    rides++;
+    const lanes = Array.isArray(s.lane) ? s.lane : [];
+    const tr = rides > 1 ? '갈아타기: ' : '';
+    if (t === 2) {
+      const ls = lanes.slice(0, 3);
+      const nums = ls.map(l => String(l.busNo || '').trim()).filter(Boolean);
+      const numTxt = nums.length ? nums.join('번 또는 ') + '번' : '';
+      const col = (BUSTYPE[+((ls[0] || {}).type)] || [0, '#1d4ed8'])[1];
+      out.push({kind: 'bus', col, title: tr + numTxt + ' 버스를 타세요', lines: [
+        ls.map(l => { const bt = BUSTYPE[+l.type] || ['버스', '#1d4ed8']; return chip(String(l.busNo || '') + ' ' + bt[0], bt[1]); }).join(''),
+        '<b>타는 곳</b> ‘' + esc(s.startName) + '’ 정류장' + (s.startArsID ? ' (정류장 번호 ' + esc(s.startArsID) + ')' : ''),
+        '<b>내리는 곳</b> ‘' + esc(s.endName) + '’ 정류장 · ' + cnt + '정거장 뒤',
+        '<span class="t">약 ' + min + '분</span>'],
+        say: numTxt + ' 버스를 ‘' + s.startName + '’ 정류장에서 타고, ' + cnt + '정거장 가서 ‘' + s.endName + '’ 정류장에서 내리세요.'});
+    } else if (t === 1) {
+      const l = lanes[0] || {};
+      const name = String(l.name || '지하철').replace(/^수도권\s*/, '');
+      const col = SUBCOLOR[+l.subwayCode] || '#4b5563';
+      out.push({kind: 'sub', col, title: tr + name + ' 지하철을 타세요', lines: [chip(name, col),
+        '<b>타는 곳</b> ‘' + esc(stn(s.startName)) + '’' + (s.way ? ' · ' + esc(s.way) + ' 방면' : ''),
+        '<b>내리는 곳</b> ‘' + esc(stn(s.endName)) + '’ · ' + cnt + '정거장 뒤',
+        s.door && s.door !== 'null' ? '<span class="t">빨리 내리는 문 ' + esc(s.door) + '</span>' : '',
+        '<span class="t">약 ' + min + '분</span>'].filter(Boolean),
+        say: name + ' 지하철을 ‘' + stn(s.startName) + '’에서 ' + (s.way ? s.way + ' 방면으로 ' : '') + '타고, ' + cnt + '정거장 가서 ‘' + stn(s.endName) + '’에서 내리세요.'});
+    } else {
+      out.push({kind: 'etc', col: '#4b5563', title: tr + '‘' + s.startName + '’에서 타세요', lines: ['<b>내리는 곳</b> ‘' + esc(s.endName) + '’', '<span class="t">약 ' + min + '분</span>'],
+        say: '‘' + s.startName + '’에서 타고 ‘' + s.endName + '’에서 내리세요.'});
+    }
+  });
+  return {legs: out, rides};
+}
+const odErr = j => { const e = j && j.error; if (!e) return null; const x = Array.isArray(e) ? e[0] || {} : e; return {code: String(x.code ?? ''), msg: String(x.msg || x.message || '')}; };
+async function odsay(me, p) {
+  const u = 'https://api.odsay.com/v1/api/searchPubTransPathT?lang=0&SX=' + me.lng + '&SY=' + me.lat + '&EX=' + p.lng + '&EY=' + p.lat + '&apiKey=' + encodeURIComponent(okey());
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 10000);
+  try { const r = await fetch(u, {signal: ctl.signal}); return await r.json(); } finally { clearTimeout(t); }
+}
+const navBtns = (p, walk) => '<div class="gbtns">' +
+  (walk ? '<a class="btn nvb gnv" href="' + esc(routeUrl(p, 'walk')) + '" data-web="' + esc(webRoute(p)) + '">걸어가는 길 네이버지도로 보기</a>' : '<a class="btn nvb gnv" href="' + esc(routeUrl(p, 'public')) + '" data-web="' + esc(webRoute(p)) + '">네이버지도로 버스 길 안내 받기</a>') +
+  '<a class="btn car gnv" href="' + esc(routeUrl(p, 'car')) + '" data-web="' + esc(webRoute(p)) + '">' + CAR + '자동차로 가기</a></div>';
+const SPIN = '<div class="spin"></div>';
+
+let G = null, gTok = 0, gPlace = null;
+const gCache = new Map();
+function showView(v) {
+  $('#main').hidden = v !== 'main'; $('#sign').hidden = v !== 'main';
+  $('#set').hidden = v !== 'set'; $('#guide').hidden = v !== 'guide';
+  window.scrollTo(0, 0);
+}
+async function openGuide(p) {
+  const tok = ++gTok; G = null; gPlace = p;
+  showView('guide');
+  $('#gTitle').textContent = '‘' + p.name + '’ 가는 길';
+  $('#gAddr').textContent = p.addr || '';
+  const live = () => tok === gTok && !$('#guide').hidden;
+  const fallback = (msg, extra, walk) => { $('#gBody').innerHTML = '<p class="note">' + esc(msg) + '</p>' + (extra || '') + navBtns(p, walk); };
+  if (!okey()) { fallback('버스 안내 키가 아직 없어요. 가족 설정 4번에 오디세이 키를 넣으면 여기서 타는 곳·내리는 곳을 보여 드려요. 지금은 네이버지도에서 보세요.'); return; }
+  $('#gBody').innerHTML = SPIN + '<p class="note">지금 계신 곳을 확인하고 있어요…</p>';
+  const me = await locate(true);
+  if (!live()) return;
+  if (!me) { fallback('지금 계신 곳을 알 수 없어요. 휴대폰 위치(GPS)를 켜고, 이 앱에 위치를 허용해 주세요.', '<button type="button" class="btn bus" id="gRetry" style="width:100%;margin-bottom:10px">다시 해 보기</button>'); speak('지금 계신 곳을 알 수 없어요. 휴대폰 위치를 켜 주세요.'); return; }
+  const d = meters(me, p);
+  if (d < 600) { fallback('가까워요! 여기서 ' + fmtDist(d) + ', 걸어서 약 ' + Math.max(1, Math.round(d / 67)) + '분이에요.', '', true); speak('가까워요. 걸어서 약 ' + Math.max(1, Math.round(d / 67)) + '분이에요.'); return; }
+  $('#gBody').innerHTML = SPIN + '<p class="note">버스·지하철 길을 찾고 있어요…</p>';
+  const ck = [me.lat.toFixed(3), me.lng.toFixed(3), p.lat, p.lng].join(',');
+  let j = null;
+  const hit = gCache.get(ck);
+  if (hit && Date.now() - hit.at < 600000) j = hit.j;
+  else { try { j = await odsay(me, p); if (j && j.result) gCache.set(ck, {j, at: Date.now()}); } catch (e) { j = null; } }
+  if (!live()) return;
+  const err = j ? odErr(j) : {code: 'net', msg: ''};
+  const paths = j && j.result && Array.isArray(j.result.path) ? j.result.path : [];
+  if (err || !paths.length) {
+    if (err && err.code === '-98') { fallback('가까워요! 걸어서 가실 수 있는 거리예요.', '', true); return; }
+    const quota = err && /한도|초과|limit|quota|429/i.test(err.code + err.msg);
+    fallback(quota ? '오늘 무료 버스 안내 횟수(30번)를 다 썼어요. 내일 다시 돼요. 지금은 네이버지도에서 보세요.' : '지금은 버스 안내를 불러오지 못했어요. 네이버지도에서 보세요.');
+    return;
+  }
+  G = {p, paths: paths.slice(0, 3), sel: 0};
+  renderGuide();
+  speak('‘' + p.name + '’ 가는 길을 찾았어요. 소리로 듣기를 누르면 읽어 드려요.');
+}
+function renderGuide() {
+  const {p, paths, sel} = G;
+  const path = paths[sel], info = path.info || {};
+  const {legs, rides} = legsOf(path);
+  const tf = Math.max(0, rides - 1);
+  const kind = +path.pathType === 1 ? '지하철' : +path.pathType === 2 ? '버스' : '버스+지하철';
+  const tabs = paths.length > 1 ? '<div class="tabs" role="group" aria-label="다른 길 보기">' + paths.map((x, i) => {
+    const t2 = Math.max(0, legsOf(x).rides - 1);
+    return '<button type="button" class="tab" data-i="' + i + '" aria-pressed="' + (i === sel) + '">' + (i + 1) + '번 길 · ' + (+(x.info || {}).totalTime || 0) + '분<br>' + (t2 ? '환승 ' + t2 + '번' : '환승 없음') + '</button>';
+  }).join('') + '</div>' : '';
+  const sum = '약 ' + (+info.totalTime || 0) + '분 · ' + (tf ? '갈아타기 ' + tf + '번' : '갈아타지 않아요');
+  const sum2 = kind + ' · 걷기 ' + fmtDist(+info.totalWalk || 0) + (info.payment ? ' · 요금 ' + won(info.payment) + ' (어른 기준)' : '');
+  const icon = {walk: WALK, bus: BUS, sub: TRAIN, etc: BUS};
+  const lis = legs.map(l => '<li class="leg"><span class="ic" style="background:' + (l.kind === 'walk' ? '#6b7280' : l.col) + '">' + icon[l.kind] + '</span><h3>' + esc(l.title) + '</h3>' + l.lines.map(x => '<p>' + x + '</p>').join('') + '</li>').join('') +
+    '<li class="leg"><span class="ic" style="background:#027a3a">' + PIN + '</span><h3>‘' + esc(p.name) + '’ 도착</h3></li>';
+  $('#gBody').innerHTML = tabs + '<p class="sum">' + esc(sum) + '</p><p class="sum2">' + esc(sum2) + '</p><ol class="legs">' + lis + '</ol>' +
+    '<div class="gbtns" style="margin-bottom:0"><button type="button" class="btn quiet" id="gSay">소리로 듣기</button></div>' + navBtns(p) +
+    '<p class="hint">버스가 언제 오는지는 네이버지도에서 볼 수 있어요.</p>';
+}
+function speakNow(t) { try { const u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; u.rate = 0.85; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
+$('#gBody').addEventListener('click', e => {
+  const tb = e.target.closest('.tab');
+  if (tb && G) { G.sel = +tb.dataset.i; renderGuide(); return; }
+  if (e.target.closest('#gSay') && G) { const {legs} = legsOf(G.paths[G.sel]); speakNow('‘' + G.p.name + '’ 가는 길이에요. ' + legs.map(l => l.say).join(' ') + ' 그러면 도착이에요.'); return; }
+  if (e.target.closest('#gRetry') && gPlace) { here = null; openGuide(gPlace); return; }
+  const a = e.target.closest('a.gnv');
+  if (a) opening(mobile ? '네이버지도를 여는 중이에요' : '인터넷 지도를 여는 중이에요', a.dataset.web);
+});
+$('#gBack').addEventListener('click', () => { gTok++; try { speechSynthesis.cancel(); } catch (e) {} showView('main'); });
 function showList() {
   clearTimeout(navT); $('#opening').hidden = true;
   $('#results').hidden = false; $('#favsec').hidden = true;
@@ -441,14 +622,17 @@ function home() { $('#results').hidden = true; $('#favsec').hidden = false; $('#
 $('#f').addEventListener('submit', e => { e.preventDefault(); $('#q').blur(); find($('#q').value); });
 $('#rclose').addEventListener('click', home);
 $('#opList').addEventListener('click', showList);
-$('#opClose').addEventListener('click', () => { clearTimeout(navT); clearTimeout(helpT); $('#opening').hidden = true; });
-$('#opGo').addEventListener('click', () => { clearTimeout(navT); watchHelp(); });
-$('#opAlt').addEventListener('click', () => { clearTimeout(navT); watchHelp(); });
+$('#opClose').addEventListener('click', () => { clearTimeout(helpT); $('#opening').hidden = true; });
+$('#opGo').addEventListener('click', watchHelp);
+$('#opCar').addEventListener('click', () => { if (cur) { $('#opWeb').href = webRoute(cur); $('#opWeb').hidden = false; } $('#opAsk').hidden = true; $('#opChoose').hidden = true; $('#opT').textContent = '‘' + (cur ? cur.name : '') + '’까지 자동차 길을 ' + where + '에서 열어요'; watchHelp(); });
+$('#opBus').addEventListener('click', () => { if (!cur) return; $('#opening').hidden = true; openGuide(cur); });
 document.addEventListener('click', e => {
+  const b = e.target.closest('.gobus');
+  if (b) { const p = reg[+b.dataset.k]; if (p) openGuide(p); return; }
   const a = e.target.closest('a.go');
-  if (a) { const p = reg[+a.dataset.k]; if (p) openRoute(p, a.dataset.mode, false, false); return; }
+  if (a) { const p = reg[+a.dataset.k]; if (p) opening('‘' + p.name + '’까지 자동차 길을 ' + where + '에서 열어요', webRoute(p)); return; }
   const g = e.target.closest('a.gs');
-  if (g) openSearch(lastQ, false);
+  if (g) opening(where + '에서 ‘' + lastQ + '’ 찾는 화면을 열어요', webSearch(lastQ));
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { left = true; clearTimeout(helpT); }
@@ -543,12 +727,25 @@ $('#aadd').addEventListener('click', () => {
   addFav({name, addr: '', lat, lng});
   $('#aco').value = ''; $('#aname').value = '';
 });
-document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', () => { st.mode = r.value; save(); }));
 $('#locBtn').addEventListener('click', async () => {
   $('#locStat').textContent = '위치를 묻는 창이 뜨면 ‘허용’을 눌러 주세요';
   here = null;
-  const p = await locate();
-  $('#locStat').textContent = p ? '허용됐어요. 이제 가까운 곳부터 찾아요.' : '위치를 쓸 수 없어요. 휴대폰 설정에서 위치를 켜 주세요.';
+  const p = await locate(true);
+  $('#locStat').textContent = p ? '허용됐어요. 버스 타는 곳과 가까운 곳을 찾을 수 있어요.' : '위치를 쓸 수 없어요. 휴대폰 설정에서 위치를 켜 주세요.';
+});
+function showO(t, cls) {
+  $('#ostat').textContent = t || (okey() ? '키가 있어요. 버스 안내를 쓸 수 있어요.' : '키가 없어요. 지금은 버스를 고르면 네이버지도로 안내해요.');
+  $('#ostat').className = cls || (okey() ? 'ok' : '');
+}
+$('#osave').addEventListener('click', async () => {
+  st.okey = $('#okey').value.trim(); save();
+  if (!okey()) { showO(); return; }
+  showO('키가 맞는지 확인하는 중이에요…', '');
+  let j = null;
+  try { j = await odsay({lat: 37.5547, lng: 126.9707}, {lat: 37.5663, lng: 126.9779}); } catch (e) {}
+  const err = j ? odErr(j) : {code: 'net', msg: '연결 안 됨'};
+  if (!err && j && j.result) showO('연결됐어요! 버스 안내를 쓸 수 있어요.', 'ok');
+  else showO('확인이 안 돼요(' + (err ? err.msg || err.code : '응답 없음') + '). 키와, 오디세이에 등록한 사이트 주소를 확인해 주세요.', 'bad');
 });
 $('#ksave').addEventListener('click', () => {
   st.key = $('#kkey').value.trim(); save();
@@ -589,14 +786,12 @@ $('#storeLinks').innerHTML = mobile
   : '네이버지도 앱 설치: <a href="' + PLAY + '">갤럭시</a> · <a href="' + APPST + '">아이폰</a>';
 
 $('#openSet').addEventListener('click', () => {
-  $('#main').hidden = true; $('#sign').hidden = true; $('#set').hidden = false;
-  renderSet(); fstat(''); showGet(); showMode();
-  $('#kkey').value = st.key || ''; $('#tbig').checked = !!st.big; $('#tvoice').checked = !!st.voice;
-  (st.mode === 'car' ? $('#mCar') : $('#mPublic')).checked = true;
+  showView('set');
+  renderSet(); fstat(''); showGet(); showMode(); showO();
+  $('#kkey').value = st.key || ''; $('#okey').value = st.okey || ''; $('#tbig').checked = !!st.big; $('#tvoice').checked = !!st.voice;
   $('#origin').textContent = location.origin && location.origin !== 'null' && !inClaude ? location.origin : '이 앱을 올린 사이트 주소';
-  window.scrollTo(0, 0);
 });
-$('#setClose').addEventListener('click', () => { $('#set').hidden = true; $('#main').hidden = false; $('#sign').hidden = false; window.scrollTo(0, 0); });
+$('#setClose').addEventListener('click', () => showView('main'));
 
 /* 휴대폰에 앱으로 설치 */
 const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
