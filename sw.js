@@ -1,5 +1,5 @@
 /* 쉬운 길찾기: 인터넷이 약해도 화면이 열리도록 앱 파일을 보관해요. 새 버전은 인터넷이 되면 바로 받아요. */
-const CACHE = 'easyroute-v2';
+const CACHE = 'easyroute-v3';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './icon-180.png'];
 
 self.addEventListener('install', e => {
