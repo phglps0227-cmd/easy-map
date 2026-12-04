@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1d4ed8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="쉬운 길찾기">
+<title>쉬운 길찾기</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d4ed8'/%3E%3Cpath d='M32 12c-8 0-14 6-14 14 0 10 14 26 14 26s14-16 14-26c0-8-6-14-14-14z' fill='%23fff'/%3E%3Ccircle cx='32' cy='26' r='5' fill='%231d4ed8'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 다정하고 또렷하게. 한 화면에 할 일 하나.
+   IDEA: 버스 정류장 안내판 + 큰 버튼 효도폰.
+   PICTURE: 도구 자체 — 커다란 "어디 가세요?" 칸과 길찾기 버튼.
+   COLOUR/TYPE: 흰 바탕·먹색 글씨, 파란 버스, 주황 자동차, 초록 네이버 연결 / Noto Sans KR 900·700.
+   LAYOUT: 세로 한 줄, 최대 640px, 64px 높이 버튼. */
+:root{color-scheme:light;--bg:#fbfaf6;--card:#fff;--ink:#141414;--soft:#4f5358;--line:#d9d5cb;--tint:#eef3ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#111315;--card:#1c1f23;--ink:#f4f4f2;--soft:#b6bac0;--line:#363a40;--tint:#18213a}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#111315;--card:#1c1f23;--ink:#f4f4f2;--soft:#b6bac0;--line:#363a40;--tint:#18213a}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{font-size:20px}html.big{font-size:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 1rem/1.5 "Noto Sans KR",system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+:focus-visible{outline:4px solid #f59e0b;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.sign{background:#1d4ed8;color:#fff;padding:22px 0 26px;border-bottom:6px solid #f5c400}
+.sign h1{margin:0;font-size:2rem;line-height:1.1;font-weight:900;letter-spacing:-.02em}
+.sign p{margin:6px 0 0;font-size:1rem;opacity:.95}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:64px;padding:10px 16px;border:0;border-radius:16px;font-weight:700;font-size:1.1rem;line-height:1.2;text-decoration:none;cursor:pointer;text-align:center;word-break:keep-all}
+.btn svg{width:1.35em;height:1.35em;flex:none}
+.btn:disabled{opacity:.45;cursor:default}
+.bus,.find{background:#1d4ed8;color:#fff}.car{background:#c2410c;color:#fff}.nvb{background:#027a3a;color:#fff}
+.mic{background:var(--ink);color:var(--bg)}
+.ghost{background:transparent;border:3px solid var(--line);color:var(--ink)}
+.quiet{background:var(--tint);color:var(--ink);min-height:52px;font-size:.9rem}
+.sm{min-height:48px;font-size:.85rem;padding:6px 12px}
+.ask{margin:20px 0 8px;display:grid;gap:12px}
+.ask input{width:100%;font-size:1.3rem;font-weight:700;padding:16px 18px;border:3px solid var(--ink);border-radius:16px;background:var(--card)}
+.ask input::placeholder{color:var(--soft);font-weight:500}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.listen{display:flex;align-items:center;gap:14px;margin:8px 0;padding:14px 16px;border-radius:16px;background:var(--tint);font-weight:700}
+.dot{width:22px;height:22px;border-radius:50%;background:#dc2626;flex:none;animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.35);opacity:.55}}
+.listen .btn{margin-left:auto;min-height:48px}
+.msg{min-height:1.5em;margin:6px 0 2px;font-weight:700;color:var(--soft)}
+</style>
+<header class="sign" id="sign"><div class="wrap">
+  <h1>어디 가세요?</h1>
+  <p>가고 싶은 곳을 말하거나 적고 ‘길찾기’를 누르세요</p>
+</div></header>
+
+<main id="main" class="wrap">
+  <style>
+  .inst{margin:18px 0 0;padding:16px;border-radius:20px;background:var(--tint);border:2px solid #1d4ed8;display:grid;gap:10px}
+  .inst b{font-size:1.1rem;font-weight:900;line-height:1.3;word-break:keep-all}
+  .inst p{margin:0;font-size:.9rem;word-break:keep-all}
+  .inst ol{margin:0;padding-left:1.3em;font-size:.95rem;font-weight:700}
+  .inst .x{justify-self:end;background:none;border:0;color:var(--soft);font-size:.8rem;font-weight:700;min-height:40px;cursor:pointer;text-decoration:underline}
+  </style>
+  <section id="inst" class="inst" hidden>
+    <b id="instT">이 휴대폰에 ‘길찾기’ 앱 설치하기</b>
+    <p id="instP">한 번 설치하면 홈 화면 아이콘을 눌러 바로 들어올 수 있어요.</p>
+    <button type="button" id="instBtn" class="btn bus" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>앱 설치하기</button>
+    <a id="instExt" class="btn bus" href="#" hidden>크롬(인터넷)으로 열기</a>
+    <ol id="instSteps" hidden></ol>
+    <button type="button" id="instX" class="x">다음에 할게요</button>
+  </section>
+  <form id="f" class="ask" autocomplete="off">
+    <input id="q" type="search" enterkeyhint="go" placeholder="예: 서울역, 동네 병원" aria-label="가고 싶은 곳">
+    <div class="row2">
+      <button type="button" id="mic" class="btn mic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>말하기</button>
+      <button type="submit" class="btn find"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 21l8-4 8 4z" fill="currentColor"/></svg>길찾기</button>
+    </div>
+  </form>
+  <div id="listen" class="listen" hidden><span class="dot"></span><span>듣고 있어요.<br>가실 곳을 말씀하세요</span><button type="button" id="stopMic" class="btn ghost sm">그만</button></div>
+  <div id="msg" class="msg" role="status" aria-live="polite"></div>
+
+  <style>
+  h2{font-size:1.35rem;font-weight:900;margin:22px 0 4px;line-height:1.2}
+  .hint{margin:0 0 12px;color:var(--soft);font-size:.85rem}
+  .place{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:16px;margin:0 0 14px;display:grid;gap:12px}
+  .pname{font-size:1.45rem;font-weight:900;line-height:1.2;word-break:keep-all;overflow-wrap:anywhere}
+  .paddr{color:var(--soft);font-size:.85rem;margin-top:-6px}
+  .go2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+  .go2 .btn{flex-direction:column;gap:4px;min-height:88px;font-size:1.05rem;padding:10px 8px}
+  @media (max-width:340px){.go2,.row2{grid-template-columns:minmax(0,1fr)}}
+  .empty{border-style:dashed;background:transparent}
+  .empty p{margin:0;color:var(--soft)}
+  .steps{margin:0;padding-left:1.4em;font-size:.95rem}
+  .sub{font-size:.9rem;font-weight:700;color:var(--soft);margin:14px 0 8px}
+  </style>
+  <section id="results" hidden>
+    <h2 id="rtitle">다른 곳 고르기</h2>
+    <div id="rlist"></div>
+    <button type="button" class="btn ghost" id="rclose" style="width:100%">처음 화면으로</button>
+  </section>
+
+  <section id="favsec">
+    <h2>자주 가는 곳</h2>
+    <p class="hint" id="favhint">버튼을 누르면 네이버지도에 길이 바로 나와요</p>
+    <div id="favs"></div>
+  </section>
+
+  <style>
+  .foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:26px 0 40px;padding-top:16px;border-top:2px solid var(--line)}
+  .foot a{font-size:.85rem;font-weight:700;color:var(--ink)}
+  </style>
+  <footer class="foot"><button type="button" id="openSet" class="btn quiet sm">가족 설정</button><span id="storeLinks"></span></footer>
+</main>
+
+<style>
+.panel h2{margin-top:26px}
+.phead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:18px}
+.phead h2{margin:0}
+.frow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:10px 0;border-bottom:2px solid var(--line)}
+.frow input{grid-column:1/-1}
+.fco{font-size:.8rem;color:var(--soft);overflow-wrap:anywhere}
+.field{display:grid;gap:6px;margin:12px 0;font-weight:700;font-size:.95rem}
+.field input,.frow input{width:100%;font-size:1rem;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card)}
+.panel details{margin:12px 0;padding:12px 14px;border:2px solid var(--line);border-radius:14px}
+.panel summary{font-weight:700;cursor:pointer;min-height:32px}
+.panel ol,.panel ul{padding-left:1.3em;font-size:.9rem}
+.panel code{background:var(--tint);padding:2px 6px;border-radius:6px;overflow-wrap:anywhere;font-size:.85rem}
+.tog{display:flex;align-items:center;gap:12px;min-height:52px;font-weight:700}
+.tog input{width:28px;height:28px;accent-color:#1d4ed8;flex:none}
+.ok{color:#15803d}.bad{color:#b91c1c}
+.pick{width:100%;justify-content:flex-start;text-align:left;margin:6px 0}
+.pick small{display:block;font-weight:500;color:var(--soft)}
+.stack{display:grid;gap:10px}
+</style>
+<section id="set" class="panel wrap" hidden>
+  <div class="phead"><h2>가족 설정</h2><button type="button" id="setClose" class="btn ghost sm">닫기</button></div>
+  <p class="hint" style="margin-top:8px">어르신 휴대폰에서 가족이 한 번만 해 주시면 돼요. 이 휴대폰에만 저장돼요.</p>
+
+  <h2>1. 집과 자주 가는 곳</h2>
+  <div id="flist"></div>
+  <p id="fstat" class="msg" role="status" aria-live="polite"></p>
+  <label class="field">새 장소 이름<input id="aname" placeholder="예: 집, 김내과, 경로당"></label>
+  <label class="field">주소나 장소로 찾기<input id="aq" placeholder="예: 종로구 대학로 101"></label>
+  <button type="button" id="afind" class="btn find" style="width:100%">위치 찾기</button>
+  <div id="aresults"></div>
+  <details id="cobox"><summary>좌표로 직접 넣기</summary>
+    <label class="field">위도, 경도<input id="aco" inputmode="decimal" placeholder="37.5547, 126.9707"></label>
+    <p class="hint">구글지도에서 장소를 꾹 누르면 나오는 숫자를 그대로 붙여넣으세요.</p>
+    <button type="button" id="aadd" class="btn bus" style="width:100%">이 좌표로 저장</button>
+  </details>
+
+  <h2>2. 길찾기 버튼을 누르면</h2>
+  <label class="tog"><input type="radio" name="mode" value="public" id="mPublic">버스·지하철 길 먼저</label>
+  <label class="tog"><input type="radio" name="mode" value="car" id="mCar">자동차 길 먼저</label>
+  <p class="hint">네이버지도 안에서도 위쪽 칸을 눌러 바꿀 수 있어요.</p>
+  <button type="button" id="locBtn" class="btn quiet" style="width:100%">위치 허용하기 (가까운 곳부터 찾기)</button>
+  <p id="locStat" class="hint" style="margin-top:8px"></p>
+
+  <h2>3. 장소 찾기 정확도 (카카오 지도 키)</h2>
+  <p class="hint">키가 없어도 무료 지도(오픈스트리트맵)로 찾아요. 동네 병원이나 가게까지 잘 찾으려면 카카오 키를 넣어 주세요.</p>
+  <p id="kstat" style="font-weight:700"></p>
+  <label class="field">카카오 JavaScript 키<input id="kkey" autocomplete="off" spellcheck="false" placeholder="영문·숫자 32자리"></label>
+  <button type="button" id="ksave" class="btn bus" style="width:100%">키 저장</button>
+  <details><summary>키 받는 방법</summary>
+    <ol>
+      <li>developers.kakao.com 에 카카오 계정으로 로그인</li>
+      <li>내 애플리케이션 → 애플리케이션 추가 (이름은 아무거나)</li>
+      <li>앱 설정에서 ‘카카오맵’ 사용 설정을 켜기</li>
+      <li>앱 키 → JavaScript 키의 ‘JavaScript SDK 도메인’에 이 주소 등록: <code id="origin"></code></li>
+      <li>JavaScript 키를 위 칸에 붙여넣고 저장</li>
+    </ol>
+  </details>
+
+  <h2>4. 앱 받기 · 보내기</h2>
+  <div class="stack">
+    <button type="button" id="dlBtn" class="btn bus" hidden>앱 파일 내려받기</button>
+    <a id="dlLink" class="btn bus" href="./" download="index.html" hidden>앱 파일 내려받기</a>
+    <button type="button" id="copyBtn" class="btn quiet" hidden>이 앱 주소 복사하기</button>
+    <p id="dlStat" class="hint" style="margin:0"></p>
+  </div>
+  <button type="button" id="instAgain" class="btn quiet" style="width:100%;margin-top:10px">앱 설치 안내 다시 보기</button>
+  <details><summary>홈 화면에 앱처럼 놓기</summary>
+    <ul>
+      <li>갤럭시(크롬): 오른쪽 위 ⋮ → ‘홈 화면에 추가’</li>
+      <li>갤럭시(삼성 인터넷): 아래 ☰ → ‘현재 페이지 추가’ → ‘홈 화면’</li>
+      <li>아이폰(사파리): 아래 공유 버튼 → ‘홈 화면에 추가’</li>
+    </ul>
+  </details>
+
+  <h2>5. 보기와 소리</h2>
+  <label class="tog"><input type="checkbox" id="tbig">글씨 더 크게</label>
+  <label class="tog"><input type="checkbox" id="tvoice">소리로 안내하기</label>
+  <div style="height:48px"></div>
+</section>
+
+<style>
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;z-index:9;padding:12px}
+.sheetbox{background:var(--card);color:var(--ink);border-radius:24px;padding:22px;width:100%;max-width:560px;display:grid;gap:12px;max-height:92vh;overflow:auto}
+.big1{font-size:1.35rem;font-weight:900;margin:0;line-height:1.3;word-break:keep-all}
+#opAddr{margin:-4px 0 0;color:var(--soft);font-size:.9rem}
+#opHelp{display:grid;gap:10px}
+#opHelp p{margin:0;font-weight:700}
+.spin{width:44px;height:44px;border-radius:50%;border:5px solid var(--line);border-top-color:#1d4ed8;animation:sp 0.9s linear infinite;margin:4px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+<div id="opening" class="sheet" hidden>
+  <div class="sheetbox" role="dialog" aria-modal="true" aria-labelledby="opT">
+    <p class="big1" id="opT">찾는 중이에요</p>
+    <p id="opAddr"></p>
+    <div id="opSpin" class="spin" hidden></div>
+    <a class="btn nvb" id="opGo" href="#">네이버지도 열기</a>
+    <div id="opHelp" hidden>
+      <p>네이버지도가 안 열리나요?</p>
+      <a class="btn ghost" id="opStore" href="#">네이버지도 앱 설치하기</a>
+      <a class="btn ghost" id="opWeb" href="#">인터넷으로 길 보기</a>
+    </div>
+    <div class="row2" id="opMore"><a class="btn ghost" id="opAlt" href="#">자동차 길로</a><button type="button" class="btn ghost" id="opList">다른 곳 고르기</button></div>
+    <button type="button" class="btn ghost" id="opClose">닫기</button>
+  </div>
+</div>
+
+<script>
+{
+/* 카카오 JavaScript 키를 여기 넣어 두면 모든 휴대폰에서 설정 없이 쓰여요 */
+const KAKAO_KEY = '';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SKEY = 'easyroute.v1';
+const EXAMPLES = [
+  {name:'집', lat:null, lng:null, addr:''},
+  {name:'서울역', lat:37.554648, lng:126.970702, addr:'서울 중구 한강대로 405', ex:true},
+  {name:'서울대학교병원', lat:37.579617, lng:126.998998, addr:'서울 종로구 대학로 101', ex:true}
+];
+let st = {favs:EXAMPLES, key:'', big:false, voice:true, mode:'public'};
+try { const s = JSON.parse(localStorage.getItem(SKEY)); if (s && Array.isArray(s.favs)) st = Object.assign(st, s); } catch (e) {}
+const save = () => { try { localStorage.setItem(SKEY, JSON.stringify(st)); } catch (e) {} };
+const key = () => String(st.key || KAKAO_KEY || '').trim();
+const ML = {public: '버스·⁠지하철', car: '자동차'};
+const inClaude = !!(window.claude && typeof window.claude.use === 'function');
+
+const ua = navigator.userAgent;
+const isAnd = /android/i.test(ua);
+const isIOS = /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+const mobile = isAnd || isIOS;
+const APPNAME = location.hostname || 'easyroute';
+
+/* 네이버지도 앱 주소. 출발지를 비우면 지금 있는 곳에서 출발해요. */
+function nmap(path, params) {
+  const qs = Object.entries(Object.assign({}, params, {appname: APPNAME}))
+    .map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
+  if (isAnd) return 'intent://' + path + '?' + qs + '#Intent;scheme=nmap;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.nhn.android.nmap;end';
+  return 'nmap://' + path + '?' + qs;
+}
+const webRoute = p => 'https://map.kakao.com/link/to/' + encodeURIComponent(String(p.name).replace(/,/g, ' ')) + ',' + p.lat + ',' + p.lng;
+const webSearch = q => 'https://map.naver.com/p/search/' + encodeURIComponent(q);
+const routeUrl = (p, mode) => mobile ? nmap('route/' + mode, {dlat: p.lat, dlng: p.lng, dname: p.name}) : webRoute(p);
+const searchUrl = q => mobile ? nmap('search', {query: q}) : webSearch(q);
+const PLAY = 'https://play.google.com/store/apps/details?id=com.nhn.android.nmap';
+const APPST = 'https://apps.apple.com/kr/app/id311867728';
+const storeUrl = () => isIOS ? APPST : PLAY;
+
+const BUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 11h16M8 21v-3M16 21v-3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="8" cy="14.5" r="1.2" fill="currentColor"/><circle cx="16" cy="14.5" r="1.2" fill="currentColor"/></svg>';
+const CAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11l2-5h10l2 5M3 11h18v6H3zM6 17v2M18 17v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="7" cy="14" r="1.2" fill="currentColor"/><circle cx="17" cy="14" r="1.2" fill="currentColor"/></svg>';
+
+function speak(t) {
+  if (!st.voice) return;
+  try { const u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; u.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+}
+function say(t, voice) { $('#msg').textContent = t; if (voice) speak(t); }
+const distTxt = d => d == null ? '' : ' · 여기서 ' + (d < 1000 ? Math.round(d / 10) * 10 + 'm' : (d / 1000).toFixed(1) + 'km');
+const meters = (a, b) => { const r = Math.PI / 180, dLa = (b.lat - a.lat) * r, dLn = (b.lng - a.lng) * r; const h = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLn / 2) ** 2; return 12742000 * Math.asin(Math.sqrt(h)); };
+
+/* 장소 카드 (자주 가는 곳, 다른 곳 고르기) */
+const reg = [];
+function card(p, saveIdx) {
+  if (p.lat == null) return '<article class="place empty"><div class="pname">' + esc(p.name) + '</div><p>아직 위치가 없어요. 아래 ‘가족 설정’에서 넣어 주세요.</p></article>';
+  const k = reg.push(p) - 1;
+  const sub = (p.addr || '') + distTxt(p.dist);
+  return '<article class="place"><div class="pname">' + esc(p.name) + '</div>' +
+    (sub ? '<div class="paddr">' + esc(sub) + '</div>' : '') +
+    '<div class="go2"><a class="btn go bus" href="' + esc(routeUrl(p, 'public')) + '" data-k="' + k + '" data-mode="public">' + BUS + '<span>버스·<wbr>지하철</span></a>' +
+    '<a class="btn go car" href="' + esc(routeUrl(p, 'car')) + '" data-k="' + k + '" data-mode="car">' + CAR + '<span>자동차</span></a></div>' +
+    (saveIdx != null ? '<button type="button" class="btn quiet save" data-i="' + saveIdx + '">자주 가는 곳에 넣기</button>' : '') +
+    '</article>';
+}
+function renderFavs() {
+  $('#favs').innerHTML = st.favs.length ? st.favs.map(f => card(f)).join('') : '<article class="place empty"><p>아직 없어요. ‘가족 설정’에서 넣어 주세요.</p></article>';
+  $('#favhint').textContent = st.favs.some(f => f.ex)
+    ? '서울역과 서울대학교병원은 예시예요. 가족 설정에서 바꾸세요.'
+    : '버튼을 누르면 네이버지도에 길이 바로 나와요';
+}
+
+/* 장소 → 좌표: 카카오(키가 있을 때) → 오픈스트리트맵 */
+let kk = 'none', kkP = null;
+function loadKakao() {
+  return new Promise(res => {
+    const k = key();
+    if (!k) { kk = 'none'; showMode(); return res(false); }
+    let done = false;
+    const fin = ok => { if (done) return; done = true; kk = ok ? 'ok' : 'fail'; showMode(); res(ok); };
+    const s = document.createElement('script');
+    s.src = 'https://dapi.kakao.com/v2/maps/sdk.js?appkey=' + encodeURIComponent(k) + '&libraries=services&autoload=false';
+    s.onload = () => { try { kakao.maps.load(() => fin(!!(kakao.maps && kakao.maps.services))); } catch (e) { fin(false); } };
+    s.onerror = () => fin(false);
+    setTimeout(() => fin(false), 8000);
+    document.head.appendChild(s);
+  });
+}
+const ready = () => kkP || (kkP = loadKakao());
+function kSearch(q, loc) {
+  return new Promise(res => {
+    try {
+      const S = kakao.maps.services;
+      const opt = {size: 6};
+      if (loc) opt.location = new kakao.maps.LatLng(loc.lat, loc.lng);
+      new S.Places().keywordSearch(q, (data, status) => {
+        if (status === S.Status.OK) return res(data.map(d => ({name: d.place_name, addr: d.road_address_name || d.address_name, lat: +d.y, lng: +d.x, dist: d.distance ? +d.distance : null})));
+        new S.Geocoder().addressSearch(q, (r, s2) => res(s2 === S.Status.OK ? r.slice(0, 4).map(d => ({name: q, addr: d.address_name, lat: +d.y, lng: +d.x, dist: null})) : []));
+      }, opt);
+    } catch (e) { res([]); }
+  });
+}
+async function osmSearch(q, loc) {
+  try {
+    const p = {q, format: 'jsonv2', countrycodes: 'kr', 'accept-language': 'ko', limit: '6'};
+    if (loc) p.viewbox = [loc.lng - 0.25, loc.lat + 0.2, loc.lng + 0.25, loc.lat - 0.2].join(',');
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 4500);
+    const r = await fetch('https://nominatim.openstreetmap.org/search?' + new URLSearchParams(p), {signal: ctl.signal});
+    clearTimeout(t);
+    if (!r.ok) return [];
+    const d = await r.json();
+    const out = (Array.isArray(d) ? d : []).map(x => {
+      const o = {name: x.name || q, lat: +x.lat, lng: +x.lon, dist: null,
+        addr: String(x.display_name || '').split(', ').slice(1).filter(s => !/^\d{5}$/.test(s) && s !== '대한민국').reverse().join(' ')};
+      if (loc) o.dist = meters(loc, o);
+      return o;
+    }).filter(o => isFinite(o.lat) && isFinite(o.lng));
+    if (loc) out.sort((a, b) => a.dist - b.dist);
+    return out;
+  } catch (e) { return []; }
+}
+
+let here = null;
+function locate() {
+  return new Promise(res => {
+    if (here) return res(here);
+    if (!navigator.geolocation) return res(null);
+    let d = false;
+    const t = setTimeout(() => { d = true; res(null); }, 8000);
+    try {
+      navigator.geolocation.getCurrentPosition(
+        p => { if (d) return; clearTimeout(t); here = {lat: p.coords.latitude, lng: p.coords.longitude}; res(here); },
+        () => { if (!d) { clearTimeout(t); res(null); } },
+        {enableHighAccuracy: false, timeout: 7000, maximumAge: 300000});
+    } catch (e) { clearTimeout(t); res(null); }
+  });
+}
+
+/* 말한 문장에서 장소만 남기기: "서울역으로 가고 싶어" → "서울역" */
+function clean(t) {
+  let s = String(t).replace(/[.?!,~]+/g, ' ').replace(/\s+/g, ' ').trim();
+  s = s.replace(/\s*(가고\s*싶(어요|어|다|은데|습니다)?|가는\s*길.*|어떻게\s*가(요|나요|지|야)?|가자|갈래(요)?|가\s*줘|가\s*주세요|데려다\s*줘|길\s*(좀\s*)?(알려|찾아)\s*(줘|주세요)?|찾아\s*(줘|주세요)|가려(고|면).*)$/, '');
+  return s.replace(/(으로|에서|까지|에)$/, '').replace(/로로$/, '로').trim();
+}
+const nospace = s => String(s).replace(/\s+/g, '');
+const favMatch = q => { const qq = nospace(q); return qq ? st.favs.filter(f => { const fn = nospace(f.name); return f.lat != null && fn && (qq.includes(fn) || fn.includes(qq)); }) : []; };
+
+/* 아래에서 올라오는 안내창 */
+let navT = 0, helpT = 0, left = false, lastQ = '', last = [];
+const where = mobile ? '네이버지도' : '인터넷 지도';
+function sheet(o) {
+  clearTimeout(navT); clearTimeout(helpT);
+  $('#opT').textContent = o.title;
+  $('#opAddr').textContent = o.addr || '';
+  $('#opAddr').hidden = !o.addr;
+  $('#opSpin').hidden = !o.busy;
+  $('#opGo').hidden = !o.url;
+  if (o.url) { $('#opGo').href = o.url; $('#opGo').textContent = o.goText || '네이버지도 열기'; }
+  $('#opWeb').href = o.web || '#'; $('#opWeb').hidden = !o.web;
+  $('#opStore').href = storeUrl(); $('#opStore').hidden = !mobile;
+  $('#opHelp').hidden = true;
+  $('#opAlt').hidden = !o.alt;
+  if (o.alt) { $('#opAlt').href = o.alt.url; $('#opAlt').textContent = ML[o.alt.mode] + '로'; }
+  $('#opList').hidden = !o.more;
+  $('#opMore').hidden = !o.alt && !o.more;
+  $('#opening').hidden = false; left = false;
+}
+function watchHelp() { clearTimeout(helpT); helpT = setTimeout(() => { if (!document.hidden && !left) $('#opHelp').hidden = false; }, 2600); }
+function autoOpen(url) {
+  if (!mobile) return;
+  navT = setTimeout(() => { try { location.href = url; } catch (e) {} watchHelp(); }, 650);
+}
+function openRoute(p, mode, auto, more) {
+  const other = mode === 'car' ? 'public' : 'car';
+  const url = routeUrl(p, mode);
+  sheet({title: '‘' + p.name + '’까지 ' + ML[mode] + ' 길을 ' + where + '에서 열어요', addr: (p.addr || '') + distTxt(p.dist),
+    url, web: webRoute(p), alt: {mode: other, url: routeUrl(p, other)}, more});
+  if (auto) autoOpen(url); else watchHelp();
+}
+function openSearch(q, auto) {
+  const url = searchUrl(q);
+  sheet({title: '‘' + q + '’을 ' + where + '에서 찾아요', addr: '나온 장소를 누르고 ‘도착’을 누르세요', url, goText: '네이버지도에서 찾기', web: webSearch(q)});
+  if (auto) autoOpen(url); else watchHelp();
+}
+
+async function find(raw) {
+  const q = clean(raw);
+  if (!q) { say('가고 싶은 곳을 적거나 말씀해 주세요', true); $('#q').focus(); return; }
+  $('#q').value = q; say(''); lastQ = q;
+  const fm = favMatch(q);
+  if (fm.length) { last = fm.slice(); openRoute(fm[0], st.mode, true, false); return; }
+  sheet({title: '‘' + q + '’ 찾는 중이에요', busy: true});
+  let list = [];
+  if (await ready()) list = await kSearch(q, here);
+  if (!list.length) list = await osmSearch(q, here);
+  if ($('#opening').hidden) return;
+  last = list;
+  if (list.length) openRoute(list[0], st.mode, true, true);
+  else openSearch(q, true);
+}
+function showList() {
+  clearTimeout(navT); $('#opening').hidden = true;
+  $('#results').hidden = false; $('#favsec').hidden = true;
+  $('#rtitle').textContent = '‘' + lastQ + '’ 다른 곳 고르기';
+  $('#rlist').innerHTML = last.map((p, i) => card(p, i)).join('') + '<p class="sub">여기 없으면</p>' +
+    '<article class="place"><a class="btn nvb gs" href="' + esc(searchUrl(lastQ)) + '">네이버지도에서 ‘' + esc(lastQ) + '’ 찾기</a></article>';
+  $('#rtitle').scrollIntoView({block: 'start'});
+}
+function home() { $('#results').hidden = true; $('#favsec').hidden = false; $('#q').value = ''; say(''); window.scrollTo(0, 0); }
+
+$('#f').addEventListener('submit', e => { e.preventDefault(); $('#q').blur(); find($('#q').value); });
+$('#rclose').addEventListener('click', home);
+$('#opList').addEventListener('click', showList);
+$('#opClose').addEventListener('click', () => { clearTimeout(navT); clearTimeout(helpT); $('#opening').hidden = true; });
+$('#opGo').addEventListener('click', () => { clearTimeout(navT); watchHelp(); });
+$('#opAlt').addEventListener('click', () => { clearTimeout(navT); watchHelp(); });
+document.addEventListener('click', e => {
+  const a = e.target.closest('a.go');
+  if (a) { const p = reg[+a.dataset.k]; if (p) openRoute(p, a.dataset.mode, false, false); return; }
+  const g = e.target.closest('a.gs');
+  if (g) openSearch(lastQ, false);
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { left = true; clearTimeout(helpT); }
+  else if (left) $('#opening').hidden = true;
+});
+$('#rlist').addEventListener('click', e => {
+  const b = e.target.closest('.save'); if (!b) return;
+  const p = last[+b.dataset.i]; if (!p) return;
+  addFav({name: p.name, addr: p.addr, lat: p.lat, lng: p.lng});
+  b.textContent = '넣었어요'; b.disabled = true;
+});
+
+/* 말하기 */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+function stopListen() { $('#listen').hidden = true; try { rec && rec.abort(); } catch (e) {} rec = null; }
+$('#stopMic').addEventListener('click', stopListen);
+$('#mic').addEventListener('click', () => {
+  const noMic = '글자판의 마이크 버튼을 눌러 말씀해 주세요';
+  if (!SR) { say('이 휴대폰에서는 ' + noMic, true); $('#q').focus(); return; }
+  try {
+    stopListen();
+    rec = new SR(); rec.lang = 'ko-KR'; rec.interimResults = false; rec.maxAlternatives = 1;
+    rec.onresult = e => { const t = e.results[0][0].transcript; stopListen(); find(t); };
+    rec.onerror = e => { stopListen(); say(/not-allowed|service/.test(e.error) ? '마이크를 쓸 수 없어요. ' + noMic : '잘 못 들었어요. 다시 한 번 눌러 말씀하세요', true); };
+    rec.onend = () => { $('#listen').hidden = true; };
+    rec.start(); $('#listen').hidden = false; say('');
+  } catch (e) { stopListen(); say(noMic, true); $('#q').focus(); }
+});
+
+/* 가족 설정 */
+function showMode() {
+  const m = {ok: ['카카오 지도로 찾고 있어요. 동네 가게까지 잘 찾아요.', 'ok'],
+    fail: ['카카오 연결이 안 돼요. 키, 등록한 주소, 카카오맵 사용 설정을 확인해 주세요. 그동안은 무료 지도로 찾아요.', 'bad'],
+    none: ['지금은 무료 지도로 찾아요. 못 찾으면 네이버지도 검색 화면이 열려요.', '']}[kk] || ['', ''];
+  $('#kstat').textContent = m[0]; $('#kstat').className = m[1];
+}
+let undo = null;
+function renderSet() {
+  $('#flist').innerHTML = st.favs.map((f, i) =>
+    '<div class="frow"><input class="fname" data-i="' + i + '" value="' + esc(f.name) + '" aria-label="장소 이름">' +
+    '<span class="fco">' + (f.lat == null ? '위치 없음' : esc(f.addr || (f.lat.toFixed(5) + ', ' + f.lng.toFixed(5)))) + '</span>' +
+    '<button type="button" class="btn ghost sm up" data-i="' + i + '"' + (i ? '' : ' disabled') + '>위로</button>' +
+    '<button type="button" class="btn ghost sm del" data-i="' + i + '">지우기</button></div>').join('');
+}
+function fstat(t, u) { $('#fstat').innerHTML = esc(t) + (u ? ' <button type="button" class="link btn quiet sm" id="undo">되돌리기</button>' : ''); }
+function addFav(p) {
+  const name = String(p.name || '').trim() || '이름 없는 곳';
+  const slot = st.favs.find(f => f.lat == null && nospace(f.name) === nospace(name));
+  if (slot) Object.assign(slot, {name, addr: p.addr || '', lat: p.lat, lng: p.lng});
+  else st.favs.push({name, addr: p.addr || '', lat: p.lat, lng: p.lng});
+  save(); renderFavs(); renderSet(); fstat('‘' + name + '’ 저장했어요');
+}
+$('#flist').addEventListener('change', e => {
+  const t = e.target.closest('.fname'); if (!t) return;
+  const f = st.favs[+t.dataset.i]; if (!f) return;
+  f.name = t.value.trim() || f.name; delete f.ex; save(); renderFavs();
+});
+$('#flist').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const i = +b.dataset.i;
+  if (b.classList.contains('up') && i > 0) { [st.favs[i - 1], st.favs[i]] = [st.favs[i], st.favs[i - 1]]; }
+  if (b.classList.contains('del')) { undo = {i, f: st.favs.splice(i, 1)[0]}; fstat('‘' + undo.f.name + '’ 지웠어요', true); }
+  save(); renderFavs(); renderSet();
+});
+$('#fstat').addEventListener('click', e => {
+  if (e.target.id !== 'undo' || !undo) return;
+  st.favs.splice(undo.i, 0, undo.f); undo = null; save(); renderFavs(); renderSet(); fstat('되돌렸어요');
+});
+$('#afind').addEventListener('click', async () => {
+  const q = $('#aq').value.trim(); if (!q) { fstat('찾을 주소나 장소를 적어 주세요'); return; }
+  $('#afind').disabled = true; $('#afind').textContent = '찾는 중이에요…';
+  let list = (await ready()) ? await kSearch(q, here) : [];
+  if (!list.length) list = await osmSearch(q, here);
+  $('#afind').disabled = false; $('#afind').textContent = '위치 찾기';
+  $('#aresults').innerHTML = list.length ? list.map((p, i) => '<button type="button" class="btn ghost pick" data-i="' + i + '"><span>' + esc(p.name) + '<small>' + esc(p.addr) + '</small></span></button>').join('') : '<p class="hint">못 찾았어요. 다르게 적거나 아래 ‘좌표로 직접 넣기’를 쓰세요.</p>';
+  $('#aresults').onclick = e => {
+    const b = e.target.closest('.pick'); if (!b) return;
+    const p = list[+b.dataset.i];
+    addFav({name: $('#aname').value.trim() || p.name, addr: p.addr, lat: p.lat, lng: p.lng});
+    $('#aresults').innerHTML = ''; $('#aq').value = ''; $('#aname').value = '';
+  };
+});
+$('#aadd').addEventListener('click', () => {
+  const m = $('#aco').value.match(/(-?\d+(?:\.\d+)?)\s*[,\s]\s*(-?\d+(?:\.\d+)?)/);
+  if (!m) { fstat('숫자 두 개를 쉼표로 나눠 적어 주세요. 예: 37.5547, 126.9707'); return; }
+  let lat = +m[1], lng = +m[2];
+  if (lat > 100) [lat, lng] = [lng, lat];
+  if (lat < 31.4 || lat > 44.3 || lng < 122.4 || lng > 132) { fstat('우리나라 안의 좌표가 아니에요. 다시 확인해 주세요'); return; }
+  const name = $('#aname').value.trim();
+  if (!name) { fstat('장소 이름을 먼저 적어 주세요'); $('#aname').focus(); return; }
+  addFav({name, addr: '', lat, lng});
+  $('#aco').value = ''; $('#aname').value = '';
+});
+document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', () => { st.mode = r.value; save(); }));
+$('#locBtn').addEventListener('click', async () => {
+  $('#locStat').textContent = '위치를 묻는 창이 뜨면 ‘허용’을 눌러 주세요';
+  here = null;
+  const p = await locate();
+  $('#locStat').textContent = p ? '허용됐어요. 이제 가까운 곳부터 찾아요.' : '위치를 쓸 수 없어요. 휴대폰 설정에서 위치를 켜 주세요.';
+});
+$('#ksave').addEventListener('click', () => {
+  st.key = $('#kkey').value.trim(); save();
+  $('#kstat').textContent = '저장했어요. 다시 연결하는 중이에요…'; $('#kstat').className = '';
+  setTimeout(() => location.reload(), 600);
+});
+$('#tbig').addEventListener('change', e => { st.big = e.target.checked; save(); applyView(); });
+$('#tvoice').addEventListener('change', e => { st.voice = e.target.checked; save(); });
+function applyView() { document.documentElement.classList.toggle('big', !!st.big); }
+
+/* 앱 받기 · 보내기 */
+let dl = null;
+async function selfHtml() {
+  for (const u of ['index.html', location.href.split('#')[0]]) {
+    try { const r = await fetch(u); if (r.ok) { const t = await r.text(); if (t.includes('쉬운 길찾기') && /^\s*<!DOCTYPE/i.test(t)) return t; } } catch (e) {}
+  }
+  return '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+}
+function showGet() {
+  $('#dlBtn').hidden = !dl;
+  $('#dlLink').hidden = inClaude;
+  $('#copyBtn').hidden = inClaude || !/^https:/.test(location.href);
+  $('#dlStat').textContent = inClaude ? '이 파일을 웹호스팅에 올리면 어르신 휴대폰에서 주소 하나로 열 수 있어요.' : '';
+}
+if (inClaude) { try { window.claude.use('downloads').then(d => { dl = d; showGet(); }, () => {}); } catch (e) {} }
+$('#dlBtn').addEventListener('click', async () => {
+  if (!dl) return;
+  $('#dlStat').textContent = '준비하는 중이에요…';
+  try { await dl.save({filename: 'index.html', data: await selfHtml()}); $('#dlStat').textContent = '내려받기를 시작했어요.'; }
+  catch (e) { $('#dlStat').textContent = '내려받지 못했어요. 다시 눌러 주세요.'; }
+});
+$('#copyBtn').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(location.href.split('#')[0]); $('#dlStat').textContent = '주소를 복사했어요. 카카오톡에 붙여넣어 보내세요.'; }
+  catch (e) { $('#dlStat').textContent = '복사가 안 돼요. 주소창의 주소를 길게 눌러 복사해 주세요.'; }
+});
+$('#storeLinks').innerHTML = mobile
+  ? '<a href="' + storeUrl() + '">네이버지도 앱 설치</a>'
+  : '네이버지도 앱 설치: <a href="' + PLAY + '">갤럭시</a> · <a href="' + APPST + '">아이폰</a>';
+
+$('#openSet').addEventListener('click', () => {
+  $('#main').hidden = true; $('#sign').hidden = true; $('#set').hidden = false;
+  renderSet(); fstat(''); showGet(); showMode();
+  $('#kkey').value = st.key || ''; $('#tbig').checked = !!st.big; $('#tvoice').checked = !!st.voice;
+  (st.mode === 'car' ? $('#mCar') : $('#mPublic')).checked = true;
+  $('#origin').textContent = location.origin && location.origin !== 'null' && !inClaude ? location.origin : '이 앱을 올린 사이트 주소';
+  window.scrollTo(0, 0);
+});
+$('#setClose').addEventListener('click', () => { $('#set').hidden = true; $('#main').hidden = false; $('#sign').hidden = false; window.scrollTo(0, 0); });
+
+/* 휴대폰에 앱으로 설치 */
+const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+const inKakao = /KAKAOTALK/i.test(ua), inNaverApp = /NAVER\(inapp/i.test(ua);
+let instEvt = null;
+function instSet(title, p, steps) {
+  $('#instT').textContent = title; $('#instP').textContent = p;
+  $('#instSteps').innerHTML = (steps || []).map(s => '<li>' + esc(s) + '</li>').join('');
+  $('#instSteps').hidden = !steps;
+}
+function instShow() {
+  $('#inst').hidden = true; $('#instBtn').hidden = true; $('#instExt').hidden = true;
+  if (inClaude || standalone || st.instHide) return;
+  if (inKakao) {
+    instSet('카카오톡 안에서는 설치가 안 돼요', '아래 버튼을 눌러 인터넷 앱으로 연 다음 설치하세요.');
+    $('#instExt').href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href.split('#')[0]);
+    $('#instExt').hidden = false;
+  } else if (inNaverApp) {
+    instSet('네이버 앱 안에서는 설치가 안 돼요', '이렇게 인터넷 앱으로 여세요.', ['아래쪽 ⋯ 메뉴를 누르세요', '‘다른 브라우저로 열기’를 누르세요']);
+  } else if (instEvt) {
+    instSet('이 휴대폰에 ‘길찾기’ 앱 설치하기', '한 번 설치하면 홈 화면 아이콘을 눌러 바로 들어올 수 있어요.');
+    $('#instBtn').hidden = false;
+  } else if (isIOS) {
+    instSet('아이폰 홈 화면에 ‘길찾기’ 놓기', '사파리에서 이렇게 하세요.', ['아래쪽 공유 버튼(네모에 위 화살표)을 누르세요', '‘홈 화면에 추가’를 누르세요', '오른쪽 위 ‘추가’를 누르세요']);
+  } else if (isAnd) {
+    instSet('홈 화면에 ‘길찾기’ 앱 놓기', '설치 버튼이 안 나오면 이렇게 하세요.', ['크롬: 오른쪽 위 ⋮ → ‘앱 설치’ 또는 ‘홈 화면에 추가’', '삼성 인터넷: 아래 ☰ → ‘현재 페이지 추가’ → ‘홈 화면’']);
+  } else return;
+  $('#inst').hidden = false;
+}
+window.addEventListener('beforeinstallprompt', e => { if (st.instHide || inClaude) return; e.preventDefault(); instEvt = e; instShow(); });
+window.addEventListener('appinstalled', () => {
+  instEvt = null; $('#instBtn').hidden = true; $('#instExt').hidden = true;
+  instSet('설치됐어요!', '이제 홈 화면의 ‘길찾기’ 아이콘을 눌러 들어오세요.'); $('#inst').hidden = false;
+});
+$('#instBtn').addEventListener('click', async () => {
+  if (!instEvt) return;
+  const ev = instEvt; instEvt = null;
+  try { ev.prompt(); const r = await ev.userChoice; if (r && r.outcome !== 'accepted') { instEvt = ev; } } catch (e) {}
+  instShow();
+});
+$('#instX').addEventListener('click', () => { st.instHide = true; save(); $('#inst').hidden = true; });
+$('#instAgain').addEventListener('click', () => { st.instHide = false; save(); $('#setClose').click(); instShow(); });
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && !inClaude) {
+  try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
+}
+
+applyView(); renderFavs(); showMode(); showGet(); instShow();
+if (key()) ready();
+try { navigator.permissions.query({name: 'geolocation'}).then(r => { if (r.state === 'granted') locate(); }, () => {}); } catch (e) {}
+}
+</script>
+</body>
+</html>
